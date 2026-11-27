@@ -68,4 +68,25 @@ class EditorSessionTest {
         assertEquals("must-survive", model.editorContent.value)
         assertTrue(model.isDirty.value)
     }
+
+    @Test fun `file manager opens the editor only for an editable file`() {
+        val app = RuntimeEnvironment.getApplication() as RuncodeApp
+        val project = create(app, "file-manager")
+        File(project.projectRoot, "source/data.bin").writeBytes(byteArrayOf(0, 1, 2))
+        val model = MainViewModel(app)
+        await { model.projects.value.isNotEmpty() }
+        model.selectProject(project)
+        await { model.editorContent.value == "file-manager" }
+        model.updateEditorContent("pending edit")
+
+        var opened = false
+        model.openFile(project.id, "source/data.bin") { opened = true }
+        await { model.userMessage.value?.contains("binary file") == true }
+        assertFalse(opened)
+
+        model.openFile(project.id, "source/main.py") { opened = true }
+        await { opened }
+        assertEquals("pending edit", model.editorContent.value)
+        assertTrue(model.isDirty.value)
+    }
 }

@@ -39,6 +39,8 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.compose.ui.Alignment
@@ -54,13 +56,12 @@ import com.runcode.app.ui.MainViewModel
 import com.runcode.app.ui.navigation.Screen
 import com.runcode.app.ui.screens.BackupsScreen
 import com.runcode.app.ui.screens.DatabaseScreen
-import com.runcode.app.ui.screens.EditorScreen
 import com.runcode.app.ui.screens.GitScreen
 import com.runcode.app.ui.screens.HealthScreen
 import com.runcode.app.ui.screens.HomeScreen
 import com.runcode.app.ui.screens.ProjectsScreen
 import com.runcode.app.ui.screens.ServicesScreen
-import com.runcode.app.ui.screens.TerminalScreen
+import com.runcode.app.ui.screens.WorkspaceScreen
 import com.runcode.app.ui.theme.AccentCyan
 import com.runcode.app.ui.theme.AccentGreen
 import com.runcode.app.ui.theme.DarkBg
@@ -86,7 +87,8 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun MainApp(viewModel: MainViewModel) {
     val context = LocalContext.current
-    var currentScreen by remember { mutableStateOf(Screen.HOME) }
+    var currentScreen by rememberSaveable { mutableStateOf(Screen.HOME) }
+    val screenState = rememberSaveableStateHolder()
     val snackbarHostState = remember { SnackbarHostState() }
     val userMessage by viewModel.userMessage.collectAsState()
     val instances by viewModel.instances.collectAsState()
@@ -140,9 +142,10 @@ fun MainApp(viewModel: MainViewModel) {
             when (currentScreen) {
                 Screen.HOME -> HomeScreen(viewModel = viewModel, onNavigate = { currentScreen = it })
                 Screen.PROJECTS -> ProjectsScreen(viewModel = viewModel, onNavigate = { currentScreen = it })
-                Screen.EDITOR -> EditorScreen(viewModel = viewModel)
+                Screen.EDITOR -> screenState.SaveableStateProvider(Screen.EDITOR.name) {
+                    WorkspaceScreen(viewModel = viewModel)
+                }
                 Screen.GIT -> GitScreen(viewModel = viewModel)
-                Screen.TERMINAL -> TerminalScreen(viewModel = viewModel)
                 Screen.SERVICES -> ServicesScreen(viewModel = viewModel)
                 Screen.DATABASE -> DatabaseScreen(viewModel = viewModel)
                 Screen.BACKUPS -> BackupsScreen(viewModel = viewModel)
@@ -153,7 +156,7 @@ fun MainApp(viewModel: MainViewModel) {
 }
 
 /**
- * Nine destinations do not fit a phone width. Material's NavigationBar distributes its items
+ * The destinations do not fit a phone width. Material's NavigationBar distributes its items
  * with weights, which collapses under the infinite width a horizontal scroll hands it, so the
  * bar is laid out by hand instead: fixed-width items in a scrolling row.
  */

@@ -36,7 +36,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -64,13 +64,12 @@ fun TerminalScreen(viewModel: MainViewModel) {
     val lines by viewModel.terminalLines.collectAsState()
     val isRunning by viewModel.terminalRunning.collectAsState()
     val workingDir by viewModel.terminalWorkingDir.collectAsState()
-    val project by viewModel.selectedProject.collectAsState()
 
-    var command by remember { mutableStateOf("") }
+    var command by rememberSaveable { mutableStateOf("") }
     val listState = rememberLazyListState()
 
-    LaunchedEffect(lines.size) {
-        if (lines.isNotEmpty()) listState.animateScrollToItem(lines.size - 1)
+    LaunchedEffect(lines.lastOrNull()?.id) {
+        if (lines.isNotEmpty()) listState.scrollToItem(lines.lastIndex)
     }
 
     Column(
@@ -86,7 +85,7 @@ fun TerminalScreen(viewModel: MainViewModel) {
             Column(modifier = Modifier.weight(1f)) {
                 Text("Terminal", style = MaterialTheme.typography.titleLarge, color = TextPrimary)
                 Text(
-                    text = if (isRunning) "sh · ${project?.name ?: "app sandbox"}" else "no session",
+                    text = if (isRunning) "sh · Session active" else "No session",
                     fontSize = 12.sp,
                     color = TextSecondary
                 )

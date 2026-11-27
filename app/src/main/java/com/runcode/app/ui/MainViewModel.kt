@@ -494,39 +494,40 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun openFile(projectId: String, relativePath: String) {
+    fun openFile(projectId: String, relativePath: String, onOpened: () -> Unit = {}) {
         viewModelScope.launch {
-            editorMutex.withLock { openFileLocked(projectId, relativePath) }
+            val opened = editorMutex.withLock { openFileLocked(projectId, relativePath) }
+            if (opened) onOpened()
         }
     }
 
-    private suspend fun openFileLocked(projectId: String, relativePath: String) {
-        if (_selectedProject.value?.id != projectId) return
-        if (_activeTab.value == relativePath && _isDirty.value) return
+    private suspend fun openFileLocked(projectId: String, relativePath: String): Boolean {
+        if (_selectedProject.value?.id != projectId) return false
+        if (_activeTab.value == relativePath && _isDirty.value) return true
         try {
             val info = withContext(Dispatchers.IO) {
                 app.projectStorage.inspect(projectId, relativePath, EDITOR_MAX_BYTES)
             }
             val name = File(relativePath).name
             when (info.kind) {
-                FileKind.DIRECTORY -> return
+                FileKind.DIRECTORY -> return false
                 FileKind.BINARY -> {
                     _userMessage.value = "$name is a binary file (${ProjectStorage.formatSize(info.size)}) and can't be " +
                         "edited as text. Use ⋮ → Save a copy to get it out."
-                    return
+                    return false
                 }
                 FileKind.TOO_LARGE -> {
                     _userMessage.value = "$name is ${ProjectStorage.formatSize(info.size)}, too large for the editor " +
                         "(limit ${ProjectStorage.formatSize(EDITOR_MAX_BYTES)}). Use ⋮ → Save a copy instead."
-                    return
+                    return false
                 }
                 FileKind.TEXT, FileKind.MISSING -> Unit
             }
 
             val content = withContext(Dispatchers.IO) { app.projectStorage.readFile(projectId, relativePath) }
-            if (_selectedProject.value?.id != projectId) return
+            if (_selectedProject.value?.id != projectId) return false
             if (_isDirty.value) {
-                if (_activeTab.value == relativePath || !persistCurrentFile(announce = false)) return
+                if (_activeTab.value == relativePath || !persistCurrentFile(announce = false)) return false
             }
             val currentTabs = _openTabs.value.toMutableList()
             if (!currentTabs.contains(relativePath)) {
@@ -538,8 +539,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             _isDirty.value = false
             undoStack.clear()
             redoStack.clear()
+            return true
         } catch (e: Exception) {
             _userMessage.value = "Failed to open file: ${e.message}"
+            return false
         }
     }
 
@@ -626,7 +629,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     // ---------------------------------------------------------------- file manager
 
     /** Creates an empty file. [name] may contain folders, e.g. `utils/helpers.py`. */
-    fun createNewFile(parentDir: String, name: String) {
+    fun createNewFile(parentDir: String, name: String, onOpened: () -> Unit = {}) {
         val project = _selectedProject.value ?: return
         viewModelScope.launch {
             try {
@@ -640,7 +643,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     app.projectStorage.normalize(project.id, path)
                 }
                 refreshProjectFiles(project.id)
-                openFile(project.id, rel)
+                openFile(project.id, rel, onOpened)
             } catch (e: Exception) {
                 _userMessage.value = "Create file failed: ${e.message}"
             }

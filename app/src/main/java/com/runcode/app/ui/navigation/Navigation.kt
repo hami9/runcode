@@ -9,15 +9,13 @@ import androidx.compose.material.icons.filled.HealthAndSafety
 import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material.icons.filled.SettingsBackupRestore
 import androidx.compose.material.icons.filled.Storage
-import androidx.compose.material.icons.filled.Terminal
 import androidx.compose.ui.graphics.vector.ImageVector
 
 enum class Screen(val title: String, val icon: ImageVector) {
     HOME("Home", Icons.Default.Dashboard),
     PROJECTS("Projects", Icons.Default.Folder),
-    EDITOR("Editor", Icons.Default.Code),
+    EDITOR("Workspace", Icons.Default.Code),
     GIT("Git", Icons.Default.AccountTree),
-    TERMINAL("Shell", Icons.Default.Terminal),
     SERVICES("Services", Icons.Default.PlayCircle),
     DATABASE("Data", Icons.Default.Storage),
     BACKUPS("Backups", Icons.Default.SettingsBackupRestore),

@@ -36,7 +36,7 @@ keys available for retrieval once entered as secrets.
 
 Before publishing, CI runs Python tests and Android JVM/lint checks,
 builds the signed release, and verifies the APK using `apksigner`.
-For v1.5.0, it additionally compares the signing certificate SHA-256 digest with
+For v1.4.1 and v1.5.0, it also compares the signing certificate SHA-256 digest with
 the existing v1.4.0 release, to prevent incompatible upgrades.
 
 Successful runs provide:
@@ -49,4 +49,5 @@ of publishing an unsigned or debug APK as a production release. The normal
 APK signed with a different key may not install over a previous release.
 
 For each new version, bump `versionName` and `versionCode` together before
-merging to main. Existing version tags/releases are never overwritten.
+merging to main. An existing tag for the exact release commit can be reused
+when signing is retried.

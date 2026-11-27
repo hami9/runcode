@@ -57,10 +57,14 @@ working directory and imports across threads; concurrent scripts previously mixe
 and secrets. Static web services can still run alongside Python. Projects and MCP clients are
 trusted app-level code, not isolated tenants.
 
-## Files
+## Workspace
 
-**Editor → folder icon** opens the project's file manager. It shows the whole project, not
-just `source/`, so whatever a script writes into `data/` is visible too.
+**Workspace** has **Files**, **Code**, and **Terminal** tabs. Opening a text file
+from **Files** switches to **Code**. Open files and pending edits stay in the editor
+while you browse files or use the shell. **Terminal** runs an interactive session,
+and **Run output** in **Code** shows the selected project's execution logs.
+
+**Files** shows the whole project, including files your scripts write into `data/`.
 
 - Create files and folders (`utils/helpers.py` creates the folder as well), rename, move and
   delete. `source/`, `data/`, `config/`, `logs/`, `cache/` and `backups/` themselves are
@@ -82,7 +86,7 @@ Binary files and files over 512 KB do not open in the editor; they can still be 
 
 ## Debugger
 
-**Editor → bug icon** runs the project's entry point under a Python debugger.
+**Workspace → Code → bug icon** runs the project's entry point under a Python debugger.
 
 - Tap a line number in a `.py` file under `source/` to set or clear a breakpoint (a red dot).
   Breakpoints can be changed while the program runs.

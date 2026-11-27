@@ -107,7 +107,7 @@ fun FilePane(
     project: Project,
     files: List<FileNode>,
     activeTab: String?,
-    onOpenFile: (String) -> Unit
+    onFileOpened: () -> Unit
 ) {
     // Keyed on the project so switching projects starts from a clean tree.
     var expanded by rememberSaveable(project.id) { mutableStateOf(listOf("source")) }
@@ -234,12 +234,12 @@ fun FilePane(
                                         expanded = if (isOpen) expanded - path else expanded + path
                                         targetDir = path
                                     } else {
-                                        onOpenFile(path)
+                                        viewModel.openFile(project.id, path, onFileOpened)
                                     }
                                 },
                                 onLongClick = { menuFor = path }
                             )
-                            .padding(start = (4 + row.depth * 14).dp, top = 2.dp, bottom = 2.dp)
+                            .padding(start = (4 + row.depth * 14).dp)
                             .testTag("file_row_$path"),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -286,7 +286,7 @@ fun FilePane(
                         if (!node.isDirectory) {
                             Text(ProjectStorage.formatSize(node.size), fontSize = 10.sp, color = TextMuted)
                         }
-                        IconButton(onClick = { menuFor = path }, modifier = Modifier.size(32.dp)) {
+                        IconButton(onClick = { menuFor = path }) {
                             Icon(Icons.Default.MoreVert, contentDescription = "Actions for ${node.name}", tint = TextMuted, modifier = Modifier.size(16.dp))
                         }
                     }
@@ -308,7 +308,7 @@ fun FilePane(
                         } else {
                             DropdownMenuItem(text = { Text("Open") }, onClick = {
                                 menuFor = null
-                                onOpenFile(path)
+                                viewModel.openFile(project.id, path, onFileOpened)
                             })
                             if (path.startsWith("source/") && path != entryPath) {
                                 DropdownMenuItem(text = { Text("Set as entry point") }, onClick = {
@@ -353,7 +353,7 @@ fun FilePane(
             onConfirm = { name ->
                 dialog = null
                 reveal((current.parent + "/" + name.trim().trim('/')).substringBeforeLast('/'))
-                viewModel.createNewFile(current.parent, name)
+                viewModel.createNewFile(current.parent, name, onFileOpened)
             }
         )
         is FileDialog.NewFolder -> NameDialog(

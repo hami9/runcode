@@ -23,6 +23,8 @@ jobs:
     steps:
       - name: Check out source
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Read app version
         shell: bash
@@ -46,8 +48,8 @@ jobs:
             echo "::error::Release $TAG already exists; update versionName before publishing another version."
             exit 1
           fi
-          if git rev-parse --verify "refs/tags/$TAG" >/dev/null 2>&1; then
-            echo "::error::Tag $TAG already exists."
+          if TAG_COMMIT=$(git rev-parse --verify "refs/tags/${TAG}^{commit}" 2>/dev/null) && [[ "$TAG_COMMIT" != "$GITHUB_SHA" ]]; then
+            echo "::error::Tag $TAG points to another commit."
             exit 1
           fi
 
@@ -115,8 +117,8 @@ jobs:
           test -s "$APK"
           "$APKSIGNER" verify --verbose --print-certs "$APK"
 
-          # For v1.5.0 ensure the signing identity matches the publicly released v1.4.0 APK.
-          if [[ "$VERSION" == "1.5.0" ]]; then
+          # Verify signing compatibility with the publicly released v1.4.0 APK.
+          if [[ "$VERSION" == "1.4.1" || "$VERSION" == "1.5.0" ]]; then
             mkdir -p "$RUNNER_TEMP/previous"
             gh release download v1.4.0 --pattern 'runcode-v1.4.0.apk' --dir "$RUNNER_TEMP/previous"
             OLD_CERT=$("$APKSIGNER" verify --print-certs "$RUNNER_TEMP/previous/runcode-v1.4.0.apk" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | head -n 1)
