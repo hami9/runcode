@@ -79,18 +79,16 @@ class _StreamDispatcher(io.TextIOBase):
         ident = threading.get_ident()
         with self._guard:
             sink = self._sinks.get(ident)
-            if sink is None:
-                # Not a script thread: let it through to the platform log.
-                target = self._original
-            else:
+            if sink is not None:
                 buffered = self._buffers.get(ident, "") + text
                 lines = buffered.split("\n")
                 self._buffers[ident] = lines.pop()
-                target = None
 
-        if target is not None:
+        if sink is None:
+            if self._original is None:
+                return len(text)
             try:
-                return target.write(text)
+                return self._original.write(text)
             except Exception:
                 return len(text)
 
@@ -105,7 +103,9 @@ class _StreamDispatcher(io.TextIOBase):
             leftover = self._buffers.get(ident, "")
             if sink is not None:
                 self._buffers[ident] = ""
-        if sink is not None and leftover:
+        if sink is None and self._original is not None:
+            self._original.flush()
+        elif sink is not None and leftover:
             sink.onOutput(self._level, leftover)
 
 

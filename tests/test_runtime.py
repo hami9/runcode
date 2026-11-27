@@ -9,6 +9,7 @@ import tempfile
 import threading
 import time
 import unittest
+from unittest.mock import Mock
 import urllib.request
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -25,6 +26,26 @@ class Sink:
 
 
 class RuntimeTest(unittest.TestCase):
+    def test_output_dispatcher_without_an_original_stream(self):
+        stream = runner._StreamDispatcher("stdout", None)
+        self.assertEqual(7, stream.write("ignored"))
+        stream.flush()
+
+        sink = Sink()
+        ident = threading.get_ident()
+        stream.register(ident, sink)
+        stream.write("first\nsecond")
+        stream.flush()
+        stream.unregister(ident)
+        self.assertEqual([("stdout", "first"), ("stdout", "second")], sink.lines)
+
+    def test_output_dispatcher_flushes_the_original_stream(self):
+        original = Mock(wraps=io.StringIO())
+        stream = runner._StreamDispatcher("stdout", original)
+        self.assertEqual(5, stream.write("hello"))
+        stream.flush()
+        original.flush.assert_called_once_with()
+
     def test_environment_is_restored_after_success_and_failure(self):
         key = "RUNCODE_TEST_SECRET"
         for source in ("import os\nprint(os.environ['RUNCODE_TEST_SECRET'])", "raise ValueError('test')"):
